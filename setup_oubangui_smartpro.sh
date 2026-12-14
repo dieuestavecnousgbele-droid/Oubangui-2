@@ -2658,16 +2658,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Captures d'écran et enregistrement d'écran toujours autorisés : aucun FLAG_SECURE n'est posé.
+        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         welcome = WelcomeSound(this)
         // Jingle d'ouverture : à chaque lancement (y compris le tout premier), sans aucun clic, sauf s'il est désactivé.
         if (savedInstanceState == null && prefs.welcomeSound) welcome.play()
         val bridge = PermissionBridge(this, permissionVersion) { perms, cb -> requestWithCallback(perms, cb) }
         setContent {
-            val state by vm.state.collectAsState()
-            LaunchedEffect(state.secureScreen) {
-                if (state.secureScreen) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            }
             AppRoot(vm, bridge)
         }
     }
@@ -2966,7 +2963,7 @@ class AppPrefs(context: Context) {
         get() = sp.getBoolean("welcomeSound", true)
         set(v) = sp.edit().putBoolean("welcomeSound", v).apply()
 
-    /** Protège l'écran : captures bloquées et aperçu masqué dans la liste des applications récentes. */
+    /** Ancien réglage de blocage des captures : conservé pour la compatibilité des sauvegardes, sans effet (captures toujours autorisées). */
     var secureScreen: Boolean
         get() = sp.getBoolean("secureScreen", false)
         set(v) = sp.edit().putBoolean("secureScreen", v).apply()
@@ -6105,7 +6102,7 @@ fun CheckRow(checked: Boolean, onChange: (Boolean) -> Unit, label: String, modif
 }
 
 @Composable
-fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier.fillMaxWidth()) {
+fun SwitchRow(title: String, subtitle: String?, checked: Boolean, modifier: Modifier = Modifier.fillMaxWidth(), onChange: (Boolean) -> Unit) {
     Row(
         modifier.clip(RoundedCornerShape(14.dp)).clickable { onChange(!checked) }.padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -8406,7 +8403,6 @@ fun SettingsSheet(close: () -> Unit) {
         ChoiceRow(listOf("1.0" to "Normal", "1.15" to "Grand", "1.3" to "Très grand"), app.fontScale.toString().let { v -> if (v == "1.0") "1.0" else v }) { vm.setFontScale(it.toFloat()) }
         SwitchRow("Son d’accueil à l’ouverture de l’application", "Un court jingle retentit à chaque lancement. Désactivez-le si vous préférez le silence.", app.welcomeSound) { vm.setWelcomeSound(it) }
         SwitchRow("Guidage vocal", "Lit à voix haute les erreurs, les alertes et les résumés d’analyse.", app.voiceGuidance) { vm.setVoiceGuidance(it) }
-        SwitchRow("Protéger l’écran", "Bloque les captures d’écran et masque l’aperçu dans les applications récentes.", app.secureScreen) { vm.setSecureScreen(it) }
         Muted("Les animations décoratives (vagues, bulles, jauges) s’arrêtent automatiquement si « Supprimer les animations » est activé dans l’accessibilité d’Android.")
     }
 
